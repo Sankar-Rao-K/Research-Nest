@@ -17,19 +17,24 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<AuthResponse> login(@RequestBody LoginRequest request) {
+    public ResponseEntity<AuthResponse> login(
+            @RequestBody LoginRequest request) {
         return ResponseEntity.ok(authService.login(request));
     }
 
-    // Admin registers a new Staff member
     @PostMapping("/register/staff")
-    public ResponseEntity<AuthResponse> registerStaff(@RequestBody RegisterRequest request) {
-        return ResponseEntity.ok(authService.register(request, User.Role.STAFF));
+    public ResponseEntity<AuthResponse> registerStaff(
+            @RequestBody RegisterRequest request) {
+        return ResponseEntity.ok(
+                authService.register(request, User.Role.STAFF)
+        );
     }
 
-    // Staff registers a new Student
     @PostMapping("/register/student")
-    public ResponseEntity<AuthResponse> registerStudent(@RequestBody RegisterRequest request) {
-        return ResponseEntity.ok(authService.register(request, User.Role.STUDENT));
+    public ResponseEntity<AuthResponse> registerStudent(
+            @RequestBody RegisterRequest request) {
+        return ResponseEntity.ok(
+                authService.register(request, User.Role.STUDENT)
+        );
     }
 }
