@@ -1,7 +1,5 @@
 package com.researchnest.research_nest.dto;
-
-import lombok.AllArgsConstructor;
-import lombok.Data;
+import lombok.*;
 
 @Data
 @AllArgsConstructor

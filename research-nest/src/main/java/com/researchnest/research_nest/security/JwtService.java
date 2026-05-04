@@ -20,7 +20,8 @@ public class JwtService {
     private long expiration;
 
     private SecretKey getSigningKey() {
-        return Keys.hmacShaKeyFor(secretKey.getBytes(StandardCharsets.UTF_8));
+        return Keys.hmacShaKeyFor(
+                secretKey.getBytes(StandardCharsets.UTF_8));
     }
 
     public String generateToken(String email, String role) {
@@ -28,7 +29,8 @@ public class JwtService {
                 .subject(email)
                 .claim("role", role)
                 .issuedAt(new Date())
-                .expiration(new Date(System.currentTimeMillis() + expiration))
+                .expiration(new Date(
+                        System.currentTimeMillis() + expiration))
                 .signWith(getSigningKey())
                 .compact();
     }
@@ -43,7 +45,8 @@ public class JwtService {
 
     public boolean isTokenValid(String token) {
         try {
-            return !extractClaims(token).getExpiration().before(new Date());
+            return !extractClaims(token)
+                    .getExpiration().before(new Date());
         } catch (Exception e) {
             return false;
         }

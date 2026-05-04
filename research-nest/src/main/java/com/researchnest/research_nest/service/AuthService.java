@@ -1,8 +1,6 @@
 package com.researchnest.research_nest.service;
 
-import com.researchnest.research_nest.dto.AuthResponse;
-import com.researchnest.research_nest.dto.LoginRequest;
-import com.researchnest.research_nest.dto.RegisterRequest;
+import com.researchnest.research_nest.dto.*;
 import com.researchnest.research_nest.model.User;
 import com.researchnest.research_nest.repository.UserRepository;
 import com.researchnest.research_nest.security.JwtService;
@@ -19,57 +17,42 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
 
     public AuthResponse login(LoginRequest request) {
-
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("User not found"));
+                .orElseThrow(() ->
+                        new RuntimeException("User not found"));
 
-        if (!user.getIsActive()) {
+        if (!user.getIsActive())
             throw new RuntimeException("Account is deactivated");
-        }
 
         if (!passwordEncoder.matches(request.getPassword(),
-                user.getPasswordHash())) {
+                user.getPasswordHash()))
             throw new RuntimeException("Invalid password");
-        }
 
         String token = jwtService.generateToken(
-                user.getEmail(),
-                user.getRole().name()
-        );
+                user.getEmail(), user.getRole().name());
 
-        return new AuthResponse(
-                token,
-                user.getRole().name(),
-                user.getEmail(),
-                "Login successful"
-        );
+        return new AuthResponse(token, user.getRole().name(),
+                user.getEmail(), "Login successful");
     }
 
-    public AuthResponse register(RegisterRequest request, User.Role role) {
-
-        if (userRepository.existsByEmail(request.getEmail())) {
+    public AuthResponse register(RegisterRequest request,
+                                 User.Role role) {
+        if (userRepository.existsByEmail(request.getEmail()))
             throw new RuntimeException("Email already registered");
-        }
 
         User user = User.builder()
                 .email(request.getEmail())
-                .passwordHash(passwordEncoder.encode(request.getPassword()))
+                .passwordHash(passwordEncoder.encode(
+                        request.getPassword()))
                 .role(role)
                 .isActive(true)
                 .build();
-
         userRepository.save(user);
 
         String token = jwtService.generateToken(
-                user.getEmail(),
-                user.getRole().name()
-        );
+                user.getEmail(), user.getRole().name());
 
-        return new AuthResponse(
-                token,
-                user.getRole().name(),
-                user.getEmail(),
-                "Registration successful"
-        );
+        return new AuthResponse(token, user.getRole().name(),
+                user.getEmail(), "Registration successful");
     }
 }

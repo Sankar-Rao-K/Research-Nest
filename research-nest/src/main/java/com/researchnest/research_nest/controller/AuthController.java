@@ -1,8 +1,6 @@
 package com.researchnest.research_nest.controller;
 
-import com.researchnest.research_nest.dto.AuthResponse;
-import com.researchnest.research_nest.dto.LoginRequest;
-import com.researchnest.research_nest.dto.RegisterRequest;
+import com.researchnest.research_nest.dto.*;
 import com.researchnest.research_nest.model.User;
 import com.researchnest.research_nest.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -26,15 +24,13 @@ public class AuthController {
     public ResponseEntity<AuthResponse> registerStaff(
             @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(
-                authService.register(request, User.Role.STAFF)
-        );
+                authService.register(request, User.Role.STAFF));
     }
 
     @PostMapping("/register/student")
     public ResponseEntity<AuthResponse> registerStudent(
             @RequestBody RegisterRequest request) {
         return ResponseEntity.ok(
-                authService.register(request, User.Role.STUDENT)
-        );
+                authService.register(request, User.Role.STUDENT));
     }
 }
