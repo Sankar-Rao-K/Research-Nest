@@ -1,4 +1,5 @@
 package com.researchnest.research_nest.dto;
+
 import lombok.*;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -9,6 +10,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ProjectResponse {
+
     private Long projectId;
     private String title;
     private String description;
@@ -30,7 +32,7 @@ public class ProjectResponse {
         private Long techId;
         private String name;
         private String category;
-        private Integer scoreWeight;
+        private Double scoreWeight;
     }
 
     @Data
@@ -43,6 +45,9 @@ public class ProjectResponse {
         private String studentName;
         private String enrollmentNo;
         private String role;
-        private Integer marks;
+        private String domainRole;       // NEW
+        private Integer assessment1Marks; // NEW
+        private Integer assessment2Marks; // NEW
+        private Integer marks;            // computed total
     }
 }

@@ -7,11 +7,9 @@ import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/context/AuthContext";
 import { homeByRole } from "@/layouts/navConfig";
-import { demoCredentials } from "@/services/mockData";
 
 const schema = z.object({
   email: z.string().email("Enter a valid email"),
@@ -52,10 +50,7 @@ export default function Login() {
     }
   };
 
-  const fillDemo = (email: string, password: string) => {
-    form.setValue("email", email);
-    form.setValue("password", password);
-  };
+
 
   return (
     <div className="grid min-h-screen w-full lg:grid-cols-2">
@@ -140,28 +135,6 @@ export default function Login() {
               Sign in
             </Button>
           </form>
-
-          {/* Demo accounts */}
-          <Card className="mt-8 border-dashed bg-muted/30">
-            <CardContent className="space-y-2 p-4">
-              <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">
-                Demo accounts
-              </p>
-              <div className="grid gap-1.5">
-                {demoCredentials.map((d) => (
-                  <button
-                    key={d.email}
-                    type="button"
-                    onClick={() => fillDemo(d.email, d.password)}
-                    className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2 text-left text-xs transition-colors hover:border-primary hover:bg-primary-soft"
-                  >
-                    <span className="font-medium">{d.role}</span>
-                    <span className="text-muted-foreground">{d.email}</span>
-                  </button>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
         </div>
       </div>
     </div>

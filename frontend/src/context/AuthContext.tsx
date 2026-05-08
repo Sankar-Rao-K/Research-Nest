@@ -28,20 +28,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const login = async (email: string, password: string) => {
-    // Calls POST /api/auth/login on Spring Boot backend
     const res = await api.post("/auth/login", { email, password });
     const { token, role, email: userEmail } = res.data;
 
-    // Store JWT — Axios interceptor will attach it to all future requests automatically
+    // Store JWT first so the next request picks it up via the interceptor
     localStorage.setItem(STORAGE_KEYS.TOKEN, token);
 
-    // Build user object from login response
-    // Full profile (name, department etc.) will load from /users/me on Day 3
+    // FIX WARN 1: Fetch full profile to get real userId, fullName, department, etc.
+    // Previously id was always "", breaking any permission or profile logic.
+    const profileRes = await api.get("/users/me");
+    const profile = profileRes.data;
+
     const loggedInUser: User = {
-      id: "",
-      name: userEmail.split("@")[0],
+      id: String(profile.userId),
+      name: profile.fullName ?? userEmail.split("@")[0],
       email: userEmail,
       role: role as Role,
+      department: profile.department,
+      designation: profile.designation,
     };
 
     localStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(loggedInUser));

@@ -7,16 +7,15 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/common/PageHeader";
 import { useToast } from "@/hooks/use-toast";
 import { api } from "@/services/api";
 
 const schema = z.object({
-  fullName: z.string().min(2),
-  email: z.string().email(),
-  password: z.string().min(6, "Min 6 characters"),
-  department: z.string().min(2),
+  fullName:    z.string().min(2),
+  email:       z.string().email(),
+  password:    z.string().min(6, "Min 6 characters"),
+  department:  z.string().min(2),
   designation: z.string().min(2),
 });
 type FormValues = z.infer<typeof schema>;
@@ -24,6 +23,7 @@ type FormValues = z.infer<typeof schema>;
 export default function StaffRegistration() {
   const { toast } = useToast();
   const [submitting, setSubmitting] = useState(false);
+
   const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: { fullName: "", email: "", password: "", department: "", designation: "" },
@@ -37,14 +37,12 @@ export default function StaffRegistration() {
       form.reset();
     } catch (e: any) {
       toast({ title: "Failed", description: e?.response?.data?.message ?? "Error creating staff", variant: "destructive" });
-    } finally {
-      setSubmitting(false);
-    }
+    } finally { setSubmitting(false); }
   };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Register Staff" description="Create a new faculty account." />
+      <PageHeader title="Register Staff" description="Create a new faculty account. To change your own password, go to Profile." />
       <Card className="max-w-2xl">
         <CardHeader><CardTitle>New Staff Account</CardTitle></CardHeader>
         <CardContent>
@@ -56,7 +54,7 @@ export default function StaffRegistration() {
             </div>
             <div className="space-y-1.5">
               <Label>Email</Label>
-              <Input type="email" {...form.register("email")} placeholder="jane@researchnest.com" />
+              <Input type="email" {...form.register("email")} placeholder="jane@gpa.edu.in" />
               {form.formState.errors.email && <p className="text-xs text-destructive">{form.formState.errors.email.message}</p>}
             </div>
             <div className="space-y-1.5">
@@ -67,10 +65,12 @@ export default function StaffRegistration() {
             <div className="space-y-1.5">
               <Label>Department</Label>
               <Input {...form.register("department")} placeholder="Computer Science" />
+              {form.formState.errors.department && <p className="text-xs text-destructive">{form.formState.errors.department.message}</p>}
             </div>
             <div className="space-y-1.5">
               <Label>Designation</Label>
               <Input {...form.register("designation")} placeholder="Associate Professor" />
+              {form.formState.errors.designation && <p className="text-xs text-destructive">{form.formState.errors.designation.message}</p>}
             </div>
             <div className="sm:col-span-2">
               <Button type="submit" disabled={submitting}>

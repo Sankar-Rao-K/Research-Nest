@@ -9,6 +9,7 @@ import Login from "./pages/Login.tsx";
 import Forbidden from "./pages/Forbidden.tsx";
 import Profile from "./pages/Profile.tsx";
 import ProjectDetail from "./pages/ProjectDetail.tsx";
+import Notifications from "./pages/Notifications.tsx";
 import AppLayout from "./layouts/AppLayout.tsx";
 import { AuthProvider } from "./context/AuthContext.tsx";
 import { ProtectedRoute } from "./components/auth/ProtectedRoute.tsx";
@@ -30,7 +31,6 @@ import StaffCertifications from "./pages/staff/StaffCertifications.tsx";
 
 import StudentDashboard from "./pages/student/StudentDashboard.tsx";
 import MyProjects from "./pages/student/MyProjects.tsx";
-import FileUpload from "./pages/student/FileUpload.tsx";
 import MyCertificates from "./pages/student/MyCertificates.tsx";
 
 const queryClient = new QueryClient();
@@ -47,10 +47,10 @@ const App = () => (
             <Route path="/login" element={<Login />} />
             <Route path="/403" element={<Forbidden />} />
 
-            {/* Authenticated app shell */}
             <Route element={<ProtectedRoute><AppLayout /></ProtectedRoute>}>
               <Route path="/profile" element={<Profile />} />
               <Route path="/projects/:id" element={<ProjectDetail />} />
+              <Route path="/notifications" element={<Notifications />} />
 
               {/* Admin */}
               <Route element={<ProtectedRoute roles={[ROLES.ADMIN]} />}>
@@ -76,7 +76,6 @@ const App = () => (
               <Route element={<ProtectedRoute roles={[ROLES.STUDENT]} />}>
                 <Route path="/student" element={<StudentDashboard />} />
                 <Route path="/student/projects" element={<MyProjects />} />
-                <Route path="/student/upload" element={<FileUpload />} />
                 <Route path="/student/certificates" element={<MyCertificates />} />
               </Route>
             </Route>

@@ -17,4 +17,5 @@ public class UserProfileResponse {
     private String enrollmentNo;
     private Integer yearOfStudy;
     private String profileImage;
+    private Long studentId;
 }

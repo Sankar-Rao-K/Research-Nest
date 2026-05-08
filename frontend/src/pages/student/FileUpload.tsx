@@ -1,22 +1,15 @@
-import { useState } from "react";
-import { UploadCloud, FileText, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { UploadCloud, FileText, Download } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem,
+  SelectTrigger, SelectValue } from "@/components/ui/select";
 import { PageHeader } from "@/components/common/PageHeader";
-import { useAuth } from "@/context/AuthContext";
-import { mockProjects } from "@/services/mockData";
+import { api } from "@/services/api";
 import { useToast } from "@/hooks/use-toast";
 
-// Allowed file types as per SRS FR-FILE-01
-const ALLOWED_TYPES = ["application/pdf", "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "image/jpeg", "image/png", "application/zip",
-  "application/x-zip-compressed"];
-const ALLOWED_EXTENSIONS = ["pdf", "docx", "xlsx", "jpg", "jpeg", "png", "zip"];
-
-// Max file size: 50MB as per SRS FR-FILE-02
-const MAX_SIZE_MB = 50;
-const MAX_SIZE_BYTES = MAX_SIZE_MB * 1024 * 1024;
+const ALLOWED = ["pdf","docx","xlsx","jpg","jpeg","png","zip"];
+const MAX_MB = 50;
 
 function fmtSize(b: number) {
   if (b < 1024) return `${b} B`;
@@ -25,111 +18,181 @@ function fmtSize(b: number) {
 }
 
 export default function FileUpload() {
-  const { user } = useAuth();
   const { toast } = useToast();
-  const my = mockProjects.filter((p) => p.memberIds.includes(user?.id ?? ""));
-  const [projectId, setProjectId] = useState(my[0]?.id ?? "");
-  const [files, setFiles] = useState<{ name: string; size: number; uploadedAt: string }[]>(
-    my[0]?.files.map((f) => ({ name: f.name, size: f.size, uploadedAt: f.uploadedAt })) ?? []
-  );
+  const [projects, setProjects] = useState<any[]>([]);
+  const [projectId, setProjectId] = useState<string>("");
+  const [files, setFiles] = useState<any[]>([]);
+  const [uploading, setUploading] = useState(false);
 
-  const onPick = (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    api.get("/projects").then(r => {
+      setProjects(r.data);
+      if (r.data.length > 0) {
+        setProjectId(String(r.data[0].projectId));
+      }
+    }).catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (!projectId) return;
+    loadFiles();
+  }, [projectId]);
+
+  const loadFiles = () => {
+    api.get(`/files/${projectId}`)
+      .then(r => setFiles(r.data.files ?? []))
+      .catch(() => {});
+  };
+
+  const onPick = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const list = Array.from(e.target.files ?? []);
     if (!list.length) return;
 
-    // Validate file size — SRS FR-FILE-02: max 50MB
-    const oversized = list.filter((f) => f.size > MAX_SIZE_BYTES);
+    // Validate size
+    const oversized = list.filter(
+      f => f.size > MAX_MB * 1024 * 1024);
     if (oversized.length > 0) {
-      toast({
-        title: "File too large",
-        description: `Max allowed size is ${MAX_SIZE_MB}MB. Remove: ${oversized.map((f) => f.name).join(", ")}`,
-        variant: "destructive",
-      });
+      toast({ title: "File too large",
+        description: `Max ${MAX_MB}MB per file`,
+        variant: "destructive" });
       e.target.value = "";
       return;
     }
 
-    // Validate file type — SRS FR-FILE-01
-    const invalid = list.filter((f) => {
+    // Validate type
+    const invalid = list.filter(f => {
       const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-      return !ALLOWED_EXTENSIONS.includes(ext);
+      return !ALLOWED.includes(ext);
     });
     if (invalid.length > 0) {
-      toast({
-        title: "Unsupported file type",
-        description: `Allowed: PDF, DOCX, XLSX, JPG, PNG, ZIP. Invalid: ${invalid.map((f) => f.name).join(", ")}`,
-        variant: "destructive",
-      });
+      toast({ title: "Unsupported file type",
+        description: "Allowed: PDF, DOCX, XLSX, JPG, PNG, ZIP",
+        variant: "destructive" });
       e.target.value = "";
       return;
     }
 
-    const newOnes = list.map((f) => ({
-      name: f.name,
-      size: f.size,
-      uploadedAt: new Date().toISOString().slice(0, 10),
-    }));
-    setFiles((p) => [...newOnes, ...p]);
-    toast({ title: `${list.length} file(s) uploaded successfully` });
-    e.target.value = "";
+    setUploading(true);
+    try {
+      for (const file of list) {
+        const formData = new FormData();
+        formData.append("file", file);
+        formData.append("projectId", projectId);
+        // FIX BUG 1: Do NOT pass Content-Type manually.
+        // Axios sets multipart/form-data with the correct boundary automatically.
+        await api.post("/files/upload", formData);
+      }
+      toast({ title: `${list.length} file(s) uploaded` });
+      loadFiles();
+    } catch (e: any) {
+      toast({ title: "Upload failed",
+        description: e?.response?.data?.message,
+        variant: "destructive" });
+    } finally {
+      setUploading(false);
+      e.target.value = "";
+    }
   };
 
-  const remove = (name: string) => setFiles((p) => p.filter((f) => f.name !== name));
+  // FIX BUG 2: Use authenticated Axios request instead of window.open.
+  // window.open does not send the Authorization header, causing 401.
+  const download = async (fileName: string) => {
+    try {
+      const res = await api.get(`/files/download/${projectId}/${fileName}`, {
+        responseType: "blob",
+      });
+      const url = URL.createObjectURL(res.data);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = fileName.includes("_")
+        ? fileName.substring(fileName.indexOf("_") + 1)
+        : fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      toast({ title: "Download failed", variant: "destructive" });
+    }
+  };
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Project Files" description="Upload deliverables for your projects." />
+      <PageHeader title="Project Files"
+        description="Upload deliverables for your projects." />
       <Card>
         <CardContent className="space-y-5 p-5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <Select
-              value={projectId}
-              onValueChange={(v) => {
-                setProjectId(v);
-                setFiles(my.find((p) => p.id === v)?.files.map((f) => ({ name: f.name, size: f.size, uploadedAt: f.uploadedAt })) ?? []);
-              }}
-            >
-              <SelectTrigger className="sm:w-72">
+          <div className="max-w-sm">
+            <Select value={projectId}
+              onValueChange={v => setProjectId(v)}>
+              <SelectTrigger>
                 <SelectValue placeholder="Select project" />
               </SelectTrigger>
               <SelectContent>
-                {my.map((p) => (<SelectItem key={p.id} value={p.id}>{p.title}</SelectItem>))}
+                {projects.map(p => (
+                  <SelectItem key={p.projectId}
+                    value={String(p.projectId)}>
+                    {p.title}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
 
-          <label
-            htmlFor="file-input"
-            className="flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border bg-muted/30 p-10 text-center transition-colors hover:border-primary hover:bg-primary-soft/40"
-          >
+          {/* Upload Zone */}
+          <label htmlFor="file-input"
+            className={`flex cursor-pointer flex-col
+              items-center justify-center rounded-lg border-2
+              border-dashed border-border bg-muted/30 p-10
+              text-center transition-colors
+              hover:border-primary hover:bg-primary-soft/40
+              ${uploading ? "opacity-50 cursor-not-allowed" : ""}`}>
             <UploadCloud className="h-8 w-8 text-muted-foreground" />
-            <p className="mt-3 text-sm font-medium">Click to upload or drag and drop</p>
-            {/* Fixed: was 25MB, SRS requires 50MB (FR-FILE-02) */}
-            <p className="mt-1 text-xs text-muted-foreground">PDF, DOCX, XLSX, JPG, PNG, ZIP — max 50MB per file</p>
-            <input id="file-input" type="file" multiple className="hidden" onChange={onPick} />
+            <p className="mt-3 text-sm font-medium">
+              {uploading ? "Uploading..." :
+                "Click to upload or drag and drop"}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              PDF, DOCX, XLSX, JPG, PNG, ZIP — max 50MB
+            </p>
+            <input id="file-input" type="file" multiple
+              className="hidden" onChange={onPick}
+              disabled={uploading} />
           </label>
 
+          {/* File List */}
           <div className="space-y-2">
-            {files.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No files uploaded yet.</p>
-            ) : (
-              files.map((f) => (
-                <div key={f.name} className="flex items-center justify-between rounded-md border border-border bg-card px-3 py-2">
-                  <div className="flex items-center gap-3">
-                    <div className="rounded bg-primary-soft p-2 text-primary">
-                      <FileText className="h-4 w-4" />
+            {files.length === 0
+              ? <p className="text-sm text-muted-foreground">
+                  No files uploaded yet.
+                </p>
+              : files.map(f => (
+                  <div key={f.fileName}
+                    className="flex items-center justify-between
+                      rounded-md border border-border bg-card
+                      px-3 py-2">
+                    <div className="flex items-center gap-3">
+                      <div className="rounded bg-primary-soft
+                        p-2 text-primary">
+                        <FileText className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <p className="text-sm font-medium">
+                          {f.fileName.includes("_")
+                            ? f.fileName.substring(
+                                f.fileName.indexOf("_") + 1)
+                            : f.fileName}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {fmtSize(f.size)}
+                        </p>
+                      </div>
                     </div>
-                    <div>
-                      <p className="text-sm font-medium">{f.name}</p>
-                      <p className="text-xs text-muted-foreground">{fmtSize(f.size)} · {f.uploadedAt}</p>
-                    </div>
+                    <Button variant="ghost" size="sm"
+                      onClick={() => download(f.fileName)}>
+                      <Download className="h-4 w-4" />
+                    </Button>
                   </div>
-                  <Button variant="ghost" size="sm" className="text-destructive" onClick={() => remove(f.name)}>
-                    <Trash2 className="h-4 w-4" />
-                  </Button>
-                </div>
-              ))
-            )}
+                ))
+            }
           </div>
         </CardContent>
       </Card>

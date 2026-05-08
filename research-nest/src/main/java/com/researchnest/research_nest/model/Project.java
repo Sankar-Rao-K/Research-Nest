@@ -42,7 +42,7 @@ public class Project {
     @Column(updatable = false)
     private LocalDateTime createdAt;
 
-    @ManyToMany
+    @ManyToMany(fetch = FetchType.EAGER)
     @JoinTable(
             name = "project_technologies",
             joinColumns = @JoinColumn(name = "project_id"),

@@ -4,5 +4,6 @@ import lombok.Data;
 @Data
 public class AssignMemberRequest {
     private Long studentId;
-    private String role;
+    private String role;      // "LEADER" or "MEMBER"
+    private String domainRole; // e.g. "Frontend", "Backend"
 }

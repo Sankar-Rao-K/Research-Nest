@@ -7,6 +7,7 @@ import com.researchnest.research_nest.security.JwtService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 @RequiredArgsConstructor
@@ -18,41 +19,27 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
         if (!user.getIsActive())
             throw new RuntimeException("Account is deactivated");
 
-        if (!passwordEncoder.matches(request.getPassword(),
-                user.getPasswordHash()))
+        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash()))
             throw new RuntimeException("Invalid password");
 
-        String token = jwtService.generateToken(
-                user.getEmail(), user.getRole().name());
-
-        return new AuthResponse(token, user.getRole().name(),
-                user.getEmail(), "Login successful");
+        String token = jwtService.generateToken(user.getEmail(), user.getRole().name());
+        return new AuthResponse(token, user.getRole().name(), user.getEmail(), "Login successful");
     }
 
-    public AuthResponse register(RegisterRequest request,
-                                 User.Role role) {
-        if (userRepository.existsByEmail(request.getEmail()))
-            throw new RuntimeException("Email already registered");
+    @Transactional
+    public void changePassword(String email, ChangePasswordRequest request) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found"));
 
-        User user = User.builder()
-                .email(request.getEmail())
-                .passwordHash(passwordEncoder.encode(
-                        request.getPassword()))
-                .role(role)
-                .isActive(true)
-                .build();
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash()))
+            throw new RuntimeException("Current password is incorrect");
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
-
-        String token = jwtService.generateToken(
-                user.getEmail(), user.getRole().name());
-
-        return new AuthResponse(token, user.getRole().name(),
-                user.getEmail(), "Registration successful");
     }
 }

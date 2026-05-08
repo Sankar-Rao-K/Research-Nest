@@ -15,8 +15,8 @@ import java.util.stream.Collectors;
 public class TechnologyService {
 
     private final TechnologyRepository technologyRepository;
-    private final ProjectRepository projectRepository;
-    private final UserRepository userRepository;
+    private final ProjectRepository    projectRepository;
+    private final UserRepository       userRepository;
 
     public List<TechnologyResponse> getAllTechnologies() {
         return technologyRepository.findAll().stream()
@@ -25,21 +25,21 @@ public class TechnologyService {
     }
 
     @Transactional
-    public TechnologyResponse createTechnology(
-            CreateTechnologyRequest req, String adminEmail) {
+    public TechnologyResponse createTechnology(CreateTechnologyRequest req, String adminEmail) {
         if (technologyRepository.existsByName(req.getName()))
-            throw new RuntimeException(
-                    "Technology already exists: " + req.getName());
+            throw new RuntimeException("Technology already exists: " + req.getName());
 
         User admin = userRepository.findByEmail(adminEmail)
-                .orElseThrow(() ->
-                        new RuntimeException("User not found"));
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        int weight = req.getScoreWeight() != null ? req.getScoreWeight() : 50;
+        if (weight < 1 || weight > 100)
+            throw new RuntimeException("Score must be 1–100");
 
         Technology tech = Technology.builder()
                 .name(req.getName())
                 .category(req.getCategory())
-                .scoreWeight(req.getScoreWeight() != null
-                        ? req.getScoreWeight() : 5)
+                .scoreWeight(weight)
                 .createdBy(admin)
                 .build();
         technologyRepository.save(tech);
@@ -47,20 +47,15 @@ public class TechnologyService {
     }
 
     @Transactional
-    public TechnologyResponse updateTechnology(Long id,
-                                               CreateTechnologyRequest req) {
+    public TechnologyResponse updateTechnology(Long id, CreateTechnologyRequest req) {
         Technology tech = technologyRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Technology not found"));
+                .orElseThrow(() -> new RuntimeException("Technology not found"));
 
-        if (req.getName() != null) tech.setName(req.getName());
-        if (req.getCategory() != null)
-            tech.setCategory(req.getCategory());
+        if (req.getName()     != null) tech.setName(req.getName());
+        if (req.getCategory() != null) tech.setCategory(req.getCategory());
         if (req.getScoreWeight() != null) {
-            if (req.getScoreWeight() < 1 ||
-                    req.getScoreWeight() > 10)
-                throw new RuntimeException(
-                        "Score weight must be between 1 and 10");
+            if (req.getScoreWeight() < 1 || req.getScoreWeight() > 100)
+                throw new RuntimeException("Score must be 1–100");
             tech.setScoreWeight(req.getScoreWeight());
         }
         technologyRepository.save(tech);
@@ -70,41 +65,31 @@ public class TechnologyService {
     @Transactional
     public void deleteTechnology(Long id) {
         Technology tech = technologyRepository.findById(id)
-                .orElseThrow(() ->
-                        new RuntimeException("Technology not found"));
+                .orElseThrow(() -> new RuntimeException("Technology not found"));
 
         boolean inUse = projectRepository.findAll().stream()
                 .anyMatch(p -> p.getTechnologies().contains(tech));
-
         if (inUse)
-            throw new RuntimeException(
-                    "Cannot delete: technology is used in projects");
+            throw new RuntimeException("Cannot delete: technology is used in active projects");
 
         technologyRepository.delete(tech);
     }
 
     public TechScoreResponse getTechScore() {
-        List<Technology> all = technologyRepository.findAll();
-        List<Project> projects = projectRepository.findAll();
+        List<Technology> all      = technologyRepository.findAll();
+        List<Project>    projects = projectRepository.findAll();
 
-        List<TechScoreResponse.TechContribution> breakdown =
-                all.stream().map(t -> {
-                    long usage = projects.stream()
-                            .filter(p -> p.getTechnologies().contains(t))
-                            .count();
-                    int contribution = (int)(usage * t.getScoreWeight());
-                    return TechScoreResponse.TechContribution.builder()
-                            .techId(t.getTechId()).name(t.getName())
-                            .category(t.getCategory())
-                            .scoreWeight(t.getScoreWeight())
-                            .usageCount(usage)
-                            .contribution(contribution).build();
-                }).collect(Collectors.toList());
+        List<TechScoreResponse.TechContribution> breakdown = all.stream().map(t -> {
+            long usage        = projects.stream().filter(p -> p.getTechnologies().contains(t)).count();
+            int  contribution = (int)(usage * t.getScoreWeight());
+            return TechScoreResponse.TechContribution.builder()
+                    .techId(t.getTechId()).name(t.getName())
+                    .category(t.getCategory()).scoreWeight(t.getScoreWeight())
+                    .usageCount(usage).contribution(contribution).build();
+        }).collect(Collectors.toList());
 
         int totalScore = breakdown.stream()
-                .mapToInt(TechScoreResponse.TechContribution
-                        ::getContribution)
-                .sum();
+                .mapToInt(TechScoreResponse.TechContribution::getContribution).sum();
 
         return TechScoreResponse.builder()
                 .universityTechScore(totalScore)
@@ -115,7 +100,6 @@ public class TechnologyService {
     private TechnologyResponse toResponse(Technology t) {
         return TechnologyResponse.builder()
                 .techId(t.getTechId()).name(t.getName())
-                .category(t.getCategory())
-                .scoreWeight(t.getScoreWeight()).build();
+                .category(t.getCategory()).scoreWeight(t.getScoreWeight()).build();
     }
 }

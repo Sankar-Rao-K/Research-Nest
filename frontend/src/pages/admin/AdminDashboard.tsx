@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Users, FolderKanban, Cpu, ShieldCheck } from "lucide-react";
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip,
@@ -14,6 +15,7 @@ const COLORS = ["hsl(222 68% 32%)","hsl(188 78% 41%)","hsl(152 60% 38%)","hsl(38
 
 export default function AdminDashboard() {
   const { toast } = useToast();
+  const navigate = useNavigate();
   const [dash, setDash] = useState<any>(null);
   const [score, setScore] = useState<any>(null);
 
@@ -21,7 +23,6 @@ export default function AdminDashboard() {
     api.get("/dashboard/admin")
       .then(r => setDash(r.data))
       .catch(() => toast({ title: "Failed to load dashboard", variant: "destructive" }));
-
     api.get("/technologies/score-summary")
       .then(r => setScore(r.data))
       .catch(() => {});
@@ -42,10 +43,18 @@ export default function AdminDashboard() {
       <PageHeader title="Admin Dashboard" description="System-wide overview of users, projects and technology score." />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Students" value={dash?.totalStudents ?? "—"} icon={Users} hint={`${dash?.totalStaff ?? 0} staff`} />
-        <StatCard label="Projects" value={dash?.totalProjects ?? "—"} icon={FolderKanban} tone="accent" />
-        <StatCard label="University Tech Score" value={dash?.universityTechScore ?? "—"} icon={Cpu} tone="success" />
-        <StatCard label="Pending Certifications" value={dash?.pendingCertifications ?? "—"} icon={ShieldCheck} tone="warning" />
+        <div className="cursor-pointer" onClick={() => navigate("/admin/users")}>
+          <StatCard label="Students" value={dash?.totalStudents ?? "—"} icon={Users} hint={`${dash?.totalStaff ?? 0} staff`} />
+        </div>
+        <div className="cursor-pointer" onClick={() => navigate("/admin/projects")}>
+          <StatCard label="Projects" value={dash?.totalProjects ?? "—"} icon={FolderKanban} tone="accent" />
+        </div>
+        <div className="cursor-pointer" onClick={() => navigate("/admin/technologies")}>
+          <StatCard label="University Tech Score" value={dash?.universityTechScore ?? "—"} icon={Cpu} tone="success" />
+        </div>
+        <div className="cursor-pointer" onClick={() => navigate("/admin/certifications")}>
+          <StatCard label="Pending Certifications" value={dash?.pendingCertifications ?? "—"} icon={ShieldCheck} tone="warning" />
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-3">

@@ -23,6 +23,7 @@ public class CertificationService {
     private final StaffRepository staffRepository;
     private final AdminRepository adminRepository;
     private final UserRepository userRepository;
+    private final NotificationService notificationService;
 
     // Auto-generate certs when project is marked COMPLETED
     @Transactional
@@ -100,6 +101,13 @@ public class CertificationService {
         cert.setStatus(Certification.Status.ENDORSED);
         cert.setEndorsedBy(staff);
         certificationRepository.save(cert);
+
+        // Notify all admins that a cert is ready for approval
+        notificationService.notifyAllAdmins(
+                "Certificate endorsed for " + cert.getStudent().getFullName() +
+                        " — project: " + cert.getProject().getTitle() + ". Awaiting your approval.",
+                "/admin/certifications"
+        );
         return toResponse(cert);
     }
 

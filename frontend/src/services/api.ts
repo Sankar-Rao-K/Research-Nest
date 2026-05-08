@@ -1,13 +1,12 @@
 import axios from "axios";
 import { STORAGE_KEYS } from "@/constants";
 
-/**
- * Centralized Axios instance.
- * Point VITE_API_URL to your Spring Boot backend, e.g. http://localhost:8080/api
- */
 export const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL ?? "/api",
-  headers: { "Content-Type": "application/json" },
+  // NOTE: Do NOT set Content-Type here.
+  // Axios auto-sets "application/json" for objects and
+  // "multipart/form-data; boundary=..." for FormData.
+  // Hardcoding it here breaks all file uploads.
   timeout: 15000,
 });
 

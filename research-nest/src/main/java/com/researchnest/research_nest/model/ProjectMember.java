@@ -28,7 +28,19 @@ public class ProjectMember {
     @Builder.Default
     private Role role = Role.MEMBER;
 
-    private Integer marks;
+    // Domain work assigned to this member (e.g. Frontend, Backend, Testing…)
+    private String domainRole;
+
+    // Two-assessment marks system (each out of 50, total = 100)
+    private Integer assessment1Marks;
+    private Integer assessment2Marks;
+
+    // Keep for backward compat — computed total
+    public Integer getMarks() {
+        if (assessment1Marks == null && assessment2Marks == null) return null;
+        return (assessment1Marks != null ? assessment1Marks : 0)
+                + (assessment2Marks != null ? assessment2Marks : 0);
+    }
 
     public enum Role {
         LEADER, MEMBER
